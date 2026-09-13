@@ -1,17 +1,61 @@
 import { MinHeap } from "./MinHeap";
 import { UnionFind } from "./UnionFind";
+import {
+  createOps,
+  sumOps,
+  estimateStepBytes,
+  theoreticalFor,
+  scalingFor,
+} from "./telemetry";
 
 // ─── Algorithm Implementations ────────────────────────────────────────────────
 // Each function returns an array of "steps" — one snapshot per meaningful
 // event — which the UI plays back to animate the algorithm.
+const sealRun = (algo, nodes, edges, steps, ops) => {
+  const V = nodes.length;
+  const E = edges.length;
+  const totalOperations = sumOps(ops);
+  const theoretical = theoreticalFor(algo, V, E);
+  const scaling = scalingFor(totalOperations, theoretical);
+  for (const step of steps) {
+    step.totalOperations = totalOperations;
+    step.theoretical = theoretical;
+    step.scaling = scaling;
+    step.graphOrder = V;
+    step.graphSize = E;
+  }
+  return steps;
+};
+
+const emit = (steps, ops, extras, heap, uf) => {
+  const step = {
+    ...extras,
+    ops: { ...ops },
+    opsAtStep: sumOps(ops),
+    heap: heap ? heap.snapshot() : extras.heap,
+    uf: uf ? uf.snapshot() : extras.uf,
+  };
+  if (uf) {
+    step.ops.ufFinds = uf.opFind;
+    step.ops.ufUnions = uf.opUnion;
+    step.opsAtStep = sumOps(step.ops);
+  }
+  step.memoryBytes = estimateStepBytes(step);
+  steps.push(step);
+};
+
 export const Algorithms = {
   dijkstra(nodes, edges, startId) {
     const steps = [];
+    const ops = createOps();
     const dist = Object.fromEntries(nodes.map((n) => [n.id, Infinity]));
     const prev = Object.fromEntries(nodes.map((n) => [n.id, null]));
     dist[startId] = 0;
     const heap = new MinHeap();
-    nodes.forEach((n) => heap.insert(n.id, n.id === startId ? 0 : Infinity));
+    nodes.forEach((n) => {
+      heap.insert(n.id, n.id === startId ? 0 : Infinity);
+      ops.heapInserts++;
+    });
     const visited = new Set();
     const adj = {};
     nodes.forEach((n) => (adj[n.id] = []));
@@ -19,60 +63,70 @@ export const Algorithms = {
       adj[e.from]?.push({ to: e.to, w: e.weight });
       if (!e.directed) adj[e.to]?.push({ to: e.from, w: e.weight });
     });
-    steps.push({
+    emit(steps, ops, {
       type: "init",
       dist: { ...dist },
       visited: new Set(),
       current: startId,
       highlight: [],
-    });
+    }, heap);
     while (!heap.isEmpty()) {
       const { id: u } = heap.extractMin();
+      ops.heapExtracts++;
       if (visited.has(u)) continue;
       visited.add(u);
-      steps.push({
+      ops.visits++;
+      emit(steps, ops, {
         type: "visit",
         dist: { ...dist },
         visited: new Set(visited),
         current: u,
         highlight: [],
-      });
+        heapOp: "extractMin",
+      }, heap);
       for (const { to: v, w } of adj[u] || []) {
         const nd = dist[u] + w;
-        steps.push({
+        ops.relaxations++;
+        ops.edgeScans++;
+        emit(steps, ops, {
           type: "relax",
           dist: { ...dist },
           visited: new Set(visited),
           current: u,
           highlight: [{ from: u, to: v }],
-        });
+        }, heap);
         if (nd < dist[v]) {
           dist[v] = nd;
           prev[v] = u;
-          if (heap.has(v)) heap.decreaseKey(v, nd);
-          steps.push({
+          if (heap.has(v)) {
+            heap.decreaseKey(v, nd);
+            ops.heapDecreaseKeys++;
+          }
+          emit(steps, ops, {
             type: "update",
             dist: { ...dist },
             visited: new Set(visited),
             current: v,
             highlight: [{ from: u, to: v }],
-          });
+            heapOp: "decreaseKey",
+          }, heap);
         }
       }
     }
-    steps.push({
+    emit(steps, ops, {
       type: "done",
       dist: { ...dist },
       prev,
       visited: new Set(visited),
       current: null,
       highlight: [],
-    });
-    return steps;
+    }, heap);
+    return sealRun("dijkstra", nodes, edges, steps, ops);
   },
 
   bfs(nodes, edges, startId) {
     const steps = [];
+    const ops = createOps();
     const adj = {};
     nodes.forEach((n) => (adj[n.id] = []));
     edges.forEach((e) => {
@@ -81,10 +135,11 @@ export const Algorithms = {
     });
     const visited = new Set([startId]);
     const queue = [startId];
+    ops.queuePushes++;
     const dist = Object.fromEntries(
       nodes.map((n) => [n.id, n.id === startId ? 0 : Infinity]),
     );
-    steps.push({
+    emit(steps, ops, {
       type: "init",
       visited: new Set(visited),
       queue: [...queue],
@@ -93,7 +148,9 @@ export const Algorithms = {
     });
     while (queue.length) {
       const u = queue.shift();
-      steps.push({
+      ops.queuePops++;
+      ops.visits++;
+      emit(steps, ops, {
         type: "visit",
         visited: new Set(visited),
         queue: [...queue],
@@ -101,11 +158,13 @@ export const Algorithms = {
         highlight: [],
       });
       for (const v of adj[u] || []) {
+        ops.edgeScans++;
         if (!visited.has(v)) {
           visited.add(v);
           queue.push(v);
+          ops.queuePushes++;
           dist[v] = dist[u] + 1;
-          steps.push({
+          emit(steps, ops, {
             type: "discover",
             visited: new Set(visited),
             queue: [...queue],
@@ -115,7 +174,7 @@ export const Algorithms = {
         }
       }
     }
-    steps.push({
+    emit(steps, ops, {
       type: "done",
       visited: new Set(visited),
       queue: [],
@@ -123,11 +182,12 @@ export const Algorithms = {
       highlight: [],
       dist,
     });
-    return steps;
+    return sealRun("bfs", nodes, edges, steps, ops);
   },
 
   dfs(nodes, edges, startId) {
     const steps = [];
+    const ops = createOps();
     const adj = {};
     nodes.forEach((n) => (adj[n.id] = []));
     edges.forEach((e) => {
@@ -139,7 +199,9 @@ export const Algorithms = {
     const recurse = (u) => {
       visited.add(u);
       stack.push(u);
-      steps.push({
+      ops.stackPushes++;
+      ops.visits++;
+      emit(steps, ops, {
         type: "visit",
         visited: new Set(visited),
         stack: [...stack],
@@ -147,8 +209,9 @@ export const Algorithms = {
         highlight: [],
       });
       for (const v of adj[u] || []) {
+        ops.edgeScans++;
         if (!visited.has(v)) {
-          steps.push({
+          emit(steps, ops, {
             type: "explore",
             visited: new Set(visited),
             stack: [...stack],
@@ -159,7 +222,8 @@ export const Algorithms = {
         }
       }
       stack.pop();
-      steps.push({
+      ops.stackPops++;
+      emit(steps, ops, {
         type: "backtrack",
         visited: new Set(visited),
         stack: [...stack],
@@ -168,18 +232,19 @@ export const Algorithms = {
       });
     };
     recurse(startId);
-    steps.push({
+    emit(steps, ops, {
       type: "done",
       visited: new Set(visited),
       stack: [],
       current: null,
       highlight: [],
     });
-    return steps;
+    return sealRun("dfs", nodes, edges, steps, ops);
   },
 
   prim(nodes, edges, startId) {
     const steps = [];
+    const ops = createOps();
     const adj = {};
     nodes.forEach((n) => (adj[n.id] = []));
     edges.forEach((e) => {
@@ -192,103 +257,122 @@ export const Algorithms = {
     const edgeTo = Object.fromEntries(nodes.map((n) => [n.id, null]));
     key[startId] = 0;
     const heap = new MinHeap();
-    nodes.forEach((n) => heap.insert(n.id, n.id === startId ? 0 : Infinity));
-    steps.push({
+    nodes.forEach((n) => {
+      heap.insert(n.id, n.id === startId ? 0 : Infinity);
+      ops.heapInserts++;
+    });
+    emit(steps, ops, {
       type: "init",
       inMST: new Set(inMST),
       mstEdges: new Set(),
       current: startId,
       highlight: [],
-    });
+    }, heap);
     while (!heap.isEmpty()) {
       const { id: u } = heap.extractMin();
+      ops.heapExtracts++;
       if (inMST.has(u) && u !== startId) continue;
       inMST.add(u);
+      ops.visits++;
       if (edgeTo[u]) mstEdges.add(edgeTo[u]);
-      steps.push({
+      emit(steps, ops, {
         type: "add",
         inMST: new Set(inMST),
         mstEdges: new Set(mstEdges),
         current: u,
         highlight: edgeTo[u] ? [{ eid: edgeTo[u] }] : [],
-      });
+        heapOp: "extractMin",
+      }, heap);
       for (const { to: v, w, eid } of adj[u] || []) {
+        ops.edgeScans++;
         if (!inMST.has(v) && w < key[v]) {
           key[v] = w;
           edgeTo[v] = eid;
-          if (heap.has(v)) heap.decreaseKey(v, w);
-          steps.push({
+          ops.relaxations++;
+          if (heap.has(v)) {
+            heap.decreaseKey(v, w);
+            ops.heapDecreaseKeys++;
+          }
+          emit(steps, ops, {
             type: "relax",
             inMST: new Set(inMST),
             mstEdges: new Set(mstEdges),
             current: u,
             highlight: [{ from: u, to: v }],
-          });
+            heapOp: "decreaseKey",
+          }, heap);
         }
       }
     }
-    steps.push({
+    emit(steps, ops, {
       type: "done",
       inMST: new Set(inMST),
       mstEdges: new Set(mstEdges),
       current: null,
       highlight: [],
-    });
-    return steps;
+    }, heap);
+    return sealRun("prim", nodes, edges, steps, ops);
   },
 
   kruskal(nodes, edges) {
     const steps = [];
+    const ops = createOps();
     const sorted = [...edges].sort((a, b) => a.weight - b.weight);
     const uf = new UnionFind(nodes.map((n) => n.id));
     const mstEdges = new Set();
-    steps.push({
+    emit(steps, ops, {
       type: "init",
       mstEdges: new Set(),
       current: null,
       highlight: [],
-    });
+    }, null, uf);
     for (const e of sorted) {
-      steps.push({
+      ops.edgeScans++;
+      emit(steps, ops, {
         type: "consider",
         mstEdges: new Set(mstEdges),
         current: null,
         highlight: [{ from: e.from, to: e.to }],
         edge: e,
-      });
+      }, null, uf);
       if (uf.union(e.from, e.to)) {
         mstEdges.add(e.id);
-        steps.push({
+        emit(steps, ops, {
           type: "add",
           mstEdges: new Set(mstEdges),
           current: null,
           highlight: [{ eid: e.id }],
-        });
+          ufOp: "union",
+        }, null, uf);
       } else {
-        steps.push({
+        emit(steps, ops, {
           type: "reject",
           mstEdges: new Set(mstEdges),
           current: null,
           highlight: [],
           edge: e,
-        });
+          ufOp: "reject",
+        }, null, uf);
       }
     }
-    steps.push({
+    ops.ufFinds = uf.opFind;
+    ops.ufUnions = uf.opUnion;
+    emit(steps, ops, {
       type: "done",
       mstEdges: new Set(mstEdges),
       current: null,
       highlight: [],
-    });
-    return steps;
+    }, null, uf);
+    return sealRun("kruskal", nodes, edges, steps, ops);
   },
 
   bellmanFord(nodes, edges, startId) {
     const steps = [];
+    const ops = createOps();
     const dist = Object.fromEntries(nodes.map((n) => [n.id, Infinity]));
     const prev = Object.fromEntries(nodes.map((n) => [n.id, null]));
     dist[startId] = 0;
-    steps.push({
+    emit(steps, ops, {
       type: "init",
       dist: { ...dist },
       current: startId,
@@ -298,7 +382,9 @@ export const Algorithms = {
     for (let i = 0; i < nodes.length - 1; i++) {
       let updated = false;
       for (const e of edges) {
-        steps.push({
+        ops.relaxations++;
+        ops.edgeScans++;
+        emit(steps, ops, {
           type: "relax",
           dist: { ...dist },
           current: e.from,
@@ -309,7 +395,7 @@ export const Algorithms = {
           dist[e.to] = dist[e.from] + e.weight;
           prev[e.to] = e.from;
           updated = true;
-          steps.push({
+          emit(steps, ops, {
             type: "update",
             dist: { ...dist },
             current: e.to,
@@ -325,7 +411,8 @@ export const Algorithms = {
           dist[e.from] = dist[e.to] + e.weight;
           prev[e.from] = e.to;
           updated = true;
-          steps.push({
+          ops.relaxations++;
+          emit(steps, ops, {
             type: "update",
             dist: { ...dist },
             current: e.from,
@@ -338,12 +425,13 @@ export const Algorithms = {
     }
     let negCycle = false;
     for (const e of edges) {
+      ops.edgeScans++;
       if (dist[e.from] !== Infinity && dist[e.from] + e.weight < dist[e.to]) {
         negCycle = true;
         break;
       }
     }
-    steps.push({
+    emit(steps, ops, {
       type: "done",
       dist: { ...dist },
       prev,
@@ -351,6 +439,6 @@ export const Algorithms = {
       highlight: [],
       negCycle,
     });
-    return steps;
+    return sealRun("bellmanFord", nodes, edges, steps, ops);
   },
 };

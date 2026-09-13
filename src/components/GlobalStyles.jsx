@@ -19,6 +19,7 @@ export default function GlobalStyles() {
       .chip { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; letter-spacing: 0.8px; font-weight: 700; }
       .node-circle { transition: fill 0.3s, stroke 0.3s; cursor: pointer; }
       .edge-line { transition: stroke 0.2s, stroke-width 0.2s; cursor: pointer; }
+      .no-anim { transition: none !important; }
       .glow { filter: drop-shadow(0 0 6px rgba(0,212,255,0.5)); }
       .pulse { animation: pulse 1s infinite; }
       @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }

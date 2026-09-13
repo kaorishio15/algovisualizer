@@ -47,6 +47,9 @@ export default function LeftPanel({
     else if (preset === "grid") g = Generators.grid(4, 4);
     else if (preset === "tree") g = Generators.tree(12);
     else if (preset === "scaleFree") g = Generators.scaleFree(14);
+    else if (preset === "stress") g = Generators.stressTest();
+    else if (preset === "complete") g = Generators.complete(20);
+    else if (preset === "gridBench") g = Generators.gridBenchmark();
     else g = Generators.random(8, 0.35);
     setGraph(g);
     setSteps([]);
@@ -202,6 +205,30 @@ export default function LeftPanel({
             ["scaleFree", "🌐 Scale-Free"],
           ].map(([p, label]) => (
             <button key={p} className="btn" onClick={() => loadPreset(p)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div
+          style={{
+            fontSize: 9,
+            color: C.textDim,
+            letterSpacing: 1.5,
+            marginBottom: 6,
+          }}
+        >
+          BENCHMARK PRESETS
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          {[
+            ["stress", "⚡ Stress 50V / 275E"],
+            ["complete", "⬤ K₂₀ Complete"],
+            ["gridBench", "⊞ Grid 8×8"],
+          ].map(([p, label]) => (
+            <button key={p} className="btn purple" onClick={() => loadPreset(p)}>
               {label}
             </button>
           ))}

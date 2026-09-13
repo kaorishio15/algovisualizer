@@ -10,6 +10,8 @@ import CanvasToolbar from "./CanvasToolbar";
 import GraphCanvas from "./GraphCanvas";
 import RightPanel from "./RightPanel";
 import StatusBar from "./StatusBar";
+import TelemetryPanel from "./TelemetryPanel";
+import { stampRunMetrics } from "../lib/telemetry";
 
 export default function AlgorithmVisualizer() {
   const [graph, setGraph] = useState(() => Generators.random(8, 0.35));
@@ -32,14 +34,17 @@ export default function AlgorithmVisualizer() {
   const [showMetrics] = useState(true);
   const [tooltip, setTooltip] = useState(null);
   const [animTick, setAnimTick] = useState(0);
+  const [showTelemetry, setShowTelemetry] = useState(true);
   const playRef = useRef(null);
   const animRef = useRef(null);
+  const largeGraph = graph.nodes.length >= 32;
 
-  // Pulse animation tick
+  // Pulse animation tick — skip on large graphs to keep SVG playback smooth
   useEffect(() => {
+    if (largeGraph) return undefined;
     animRef.current = setInterval(() => setAnimTick((t) => t + 1), 100);
     return () => clearInterval(animRef.current);
-  }, []);
+  }, [largeGraph]);
 
   const currentStep = steps[stepIdx] || null;
 
@@ -87,6 +92,7 @@ export default function AlgorithmVisualizer() {
     const src = startNode || graph.nodes[0]?.id;
     if (!src) return;
     let s = [];
+    const t0 = performance.now();
     try {
       if (algo === "dijkstra")
         s = Algorithms.dijkstra(graph.nodes, graph.edges, src);
@@ -102,6 +108,16 @@ export default function AlgorithmVisualizer() {
         s = Algorithms.bellmanFord(graph.nodes, graph.edges, src);
     } catch (e) {
       console.error(e);
+    }
+    const executionTimeMs = performance.now() - t0;
+    if (s.length) {
+      stampRunMetrics(s, {
+        algo,
+        V: graph.nodes.length,
+        E: graph.edges.length,
+        executionTimeMs,
+        ops: s[s.length - 1].ops || {},
+      });
     }
     setSteps(s);
     setStepIdx(0);
@@ -190,7 +206,16 @@ export default function AlgorithmVisualizer() {
             graph={graph}
             currentStep={currentStep}
           />
-          <GraphCanvas
+          <div style={{ flex: 1, position: "relative", minHeight: 0, display: "flex", flexDirection: "column" }}>
+            <TelemetryPanel
+              open={showTelemetry}
+              setOpen={setShowTelemetry}
+              steps={steps}
+              currentStep={currentStep}
+              speed={speed}
+              metrics={metrics}
+            />
+            <GraphCanvas
             graph={graph}
             setGraph={setGraph}
             mode={mode}
@@ -211,6 +236,7 @@ export default function AlgorithmVisualizer() {
             currentStep={currentStep}
             pulse={pulse}
           />
+          </div>
         </div>
 
         <RightPanel algo={algo} graph={graph} currentStep={currentStep} />

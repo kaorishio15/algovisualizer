@@ -24,6 +24,9 @@ export default function GraphCanvas({
   pulse,
 }) {
   const svgRef = useRef(null);
+  const large = graph.nodes.length >= 32;
+  const dense = graph.edges.length >= 120;
+  const nodeR = large ? 11 : 20;
 
   const nodeMap = Object.fromEntries(graph.nodes.map((n) => [n.id, n]));
 
@@ -176,6 +179,7 @@ export default function GraphCanvas({
         height="100%"
         viewBox={`${minX} ${minY} ${vbWidth} ${vbHeight}`}
         preserveAspectRatio="xMidYMid meet"
+        shapeRendering={large ? "optimizeSpeed" : "auto"}
         style={{
           cursor:
             mode === "addNode"
@@ -260,7 +264,7 @@ export default function GraphCanvas({
           const dx = to.x - from.x,
             dy = to.y - from.y;
           const len = Math.sqrt(dx * dx + dy * dy) || 1;
-          const r = 20;
+          const r = nodeR;
           const x1 = from.x + (dx / len) * r,
             y1 = from.y + (dy / len) * r;
           const x2 = to.x - (dx / len) * (r + (directed ? 8 : 0));
@@ -269,7 +273,7 @@ export default function GraphCanvas({
             my = (from.y + to.y) / 2;
           return (
             <g key={edge.id} onClick={(e) => handleEdgeClick(e, edge.id)}>
-              {isHighlit && (
+              {isHighlit && !large && (
                 <line
                   x1={x1}
                   y1={y1}
@@ -281,7 +285,7 @@ export default function GraphCanvas({
                 />
               )}
               <line
-                className="edge-line"
+                className={`edge-line${large ? " no-anim" : ""}`}
                 x1={x1}
                 y1={y1}
                 x2={x2}

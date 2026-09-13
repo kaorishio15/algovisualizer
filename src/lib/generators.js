@@ -32,17 +32,19 @@ export const Generators = {
   sparse(n = 12) {
     return Generators.random(n, 0.15);
   },
-  grid(rows = 4, cols = 4) {
+  grid(rows = 4, cols = 4, cell = 130) {
     const nodes = [],
       edges = [];
     const id = (r, c) => `n${r * cols + c}`;
+    const gapX = cell;
+    const gapY = Math.max(72, Math.round(cell * 0.92));
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++)
         nodes.push({
           id: id(r, c),
           label: `${r * cols + c}`,
-          x: 80 + c * 130,
-          y: 80 + r * 120,
+          x: 80 + c * gapX,
+          y: 80 + r * gapY,
         });
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
@@ -143,5 +145,62 @@ export const Generators = {
       }
     }
     return { nodes, edges };
+  },
+  // 50 vertices, 275 undirected edges (midpoint of the 250–300 stress band)
+  stressTest(n = 50, edgeCount = 275) {
+    const maxE = (n * (n - 1)) / 2;
+    const target = Math.max(250, Math.min(300, Math.min(edgeCount, maxE)));
+    const nodes = Array.from({ length: n }, (_, i) => {
+      const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const ring = 220 + (i % 3) * 70;
+      return {
+        id: `n${i}`,
+        label: `${i}`,
+        x: 420 + Math.cos(angle) * ring,
+        y: 420 + Math.sin(angle) * ring,
+      };
+    });
+    const pairs = [];
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) pairs.push([i, j]);
+    for (let i = pairs.length - 1; i > 0; i--) {
+      const k = Math.floor(Math.random() * (i + 1));
+      [pairs[i], pairs[k]] = [pairs[k], pairs[i]];
+    }
+    const edges = pairs.slice(0, target).map(([i, j]) => ({
+      id: eid(),
+      from: `n${i}`,
+      to: `n${j}`,
+      weight: Math.floor(Math.random() * 19) + 1,
+      directed: false,
+    }));
+    return { nodes, edges };
+  },
+  // K_n complete undirected graph (default K_20 → 20 vertices, 190 edges)
+  complete(n = 20) {
+    const nodes = Array.from({ length: n }, (_, i) => {
+      const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const r = 260;
+      return {
+        id: `n${i}`,
+        label: `${i}`,
+        x: 400 + Math.cos(angle) * r,
+        y: 400 + Math.sin(angle) * r,
+      };
+    });
+    const edges = [];
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++)
+        edges.push({
+          id: eid(),
+          from: `n${i}`,
+          to: `n${j}`,
+          weight: Math.floor(Math.random() * 19) + 1,
+          directed: false,
+        });
+    return { nodes, edges };
+  },
+  gridBenchmark() {
+    return Generators.grid(8, 8, 78);
   },
 };

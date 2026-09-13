@@ -50,6 +50,14 @@ export class MinHeap {
     if (this.heap.length) this._siftDown(0);
     return min;
   }
+  snapshot() {
+    return this.heap.map((e, i) => ({
+      index: i,
+      id: e.id,
+      key: e.key,
+      locator: this.locator.get(e.id),
+    }));
+  }
   isEmpty() {
     return this.heap.length === 0;
   }

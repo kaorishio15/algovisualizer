@@ -1,14 +1,30 @@
 import { C, dataStructureInfo } from '../constants/theme';
 
+const fmtKey = (k) => (k === Infinity ? '∞' : k);
+
 export default function RightPanel({ algo, graph, currentStep }) {
+  const nodeLabel = (nid) => graph.nodes.find((n) => n.id === nid)?.label ?? nid;
+  const heap = currentStep?.heap;
+  const uf = currentStep?.uf;
+  const showHeap = (algo === 'dijkstra' || algo === 'prim') && heap;
+  const showUf = algo === 'kruskal' && uf;
+
   return (
-    <div style={{ width: 200, background: C.panel, borderLeft: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', overflow: 'auto', padding: 12, gap: 10, flexShrink: 0 }}>
+    <div style={{ width: 240, background: C.panel, borderLeft: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', overflow: 'auto', padding: 12, gap: 10, flexShrink: 0 }}>
       <div style={{ fontSize: 9, color: C.textDim, letterSpacing: 1.5 }}>ALGORITHM STATE</div>
 
       {currentStep && (
         <div className="slide-in" style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 8 }}>
           <div style={{ fontSize: 9, color: C.textDim, marginBottom: 4 }}>STEP TYPE</div>
           <div style={{ fontSize: 12, color: (() => { const t = currentStep.type; return t === 'done' ? C.accent3 : t === 'update' || t === 'add' ? C.accent : t === 'reject' ? C.danger : C.accent2; })(), fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>{currentStep.type}</div>
+          {currentStep.opsAtStep != null && (
+            <div style={{ fontSize: 9, color: C.textDim, marginTop: 6 }}>
+              ops@step <span style={{ color: C.accent, fontWeight: 700 }}>{currentStep.opsAtStep}</span>
+              {currentStep.memoryBytes != null && (
+                <> · {(currentStep.memoryBytes / 1024).toFixed(2)} KB</>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -88,6 +104,100 @@ export default function RightPanel({ algo, graph, currentStep }) {
               return <span key={i} className="chip" style={{ background: 'rgba(124,58,237,0.1)', color: C.accent2 }}>{n?.label ?? nid}</span>;
             })}
           </div>
+        </div>
+      )}
+
+      {showHeap && (
+        <div style={{ background: C.card, border: `1px solid ${C.accent2}44`, borderRadius: 6, padding: 8 }}>
+          <div style={{ fontSize: 9, color: C.textDim, letterSpacing: 1.5, marginBottom: 4 }}>MIN-HEAP ({heap.length})</div>
+          {currentStep.heapOp && (
+            <div style={{ fontSize: 9, color: C.accent2, marginBottom: 6, fontWeight: 700 }}>
+              last: {currentStep.heapOp}
+            </div>
+          )}
+          <div style={{ display: 'grid', gridTemplateColumns: '28px 1fr 48px 36px', gap: 2, fontSize: 9, color: C.textDim, marginBottom: 4 }}>
+            <span>i</span><span>id</span><span>key</span><span>loc</span>
+          </div>
+          <div style={{ maxHeight: 180, overflow: 'auto' }}>
+            {heap.length === 0 && (
+              <div style={{ fontSize: 10, color: C.textDim }}>empty</div>
+            )}
+            {heap.map((e) => (
+              <div
+                key={`${e.id}-${e.index}`}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '28px 1fr 48px 36px',
+                  gap: 2,
+                  fontSize: 10,
+                  padding: '2px 0',
+                  color: e.index === 0 ? C.accent : C.text,
+                  fontWeight: e.index === 0 ? 700 : 400,
+                  borderBottom: `1px solid ${C.bg}`,
+                }}
+              >
+                <span>{e.index}</span>
+                <span>{nodeLabel(e.id)}</span>
+                <span>{fmtKey(e.key)}</span>
+                <span style={{ color: C.textDim }}>{e.locator}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {showUf && (
+        <div style={{ background: C.card, border: `1px solid ${C.accent3}44`, borderRadius: 6, padding: 8 }}>
+          <div style={{ fontSize: 9, color: C.textDim, letterSpacing: 1.5, marginBottom: 4 }}>UNION-FIND</div>
+          {currentStep.ufOp && (
+            <div style={{ fontSize: 9, color: C.accent3, marginBottom: 6, fontWeight: 700 }}>
+              last: {currentStep.ufOp}
+            </div>
+          )}
+          <div style={{ fontSize: 9, color: C.textDim, marginBottom: 6 }}>
+            finds {currentStep.ops?.ufFinds ?? 0} · unions {currentStep.ops?.ufUnions ?? 0}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 36px', gap: 2, fontSize: 9, color: C.textDim, marginBottom: 4 }}>
+            <span>id</span><span>parent</span><span>rk</span>
+          </div>
+          <div style={{ maxHeight: 180, overflow: 'auto' }}>
+            {graph.nodes.map((n) => {
+              const p = uf.parent[n.id];
+              const root = p === n.id;
+              return (
+                <div
+                  key={n.id}
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr 36px',
+                    gap: 2,
+                    fontSize: 10,
+                    padding: '2px 0',
+                    color: root ? C.accent3 : C.text,
+                    borderBottom: `1px solid ${C.bg}`,
+                  }}
+                >
+                  <span>{n.label}</span>
+                  <span>{nodeLabel(p)}</span>
+                  <span style={{ color: C.textDim }}>{uf.rank[n.id]}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {currentStep?.ops && (
+        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 6, padding: 8 }}>
+          <div style={{ fontSize: 9, color: C.textDim, letterSpacing: 1.5, marginBottom: 6 }}>OP COUNTERS</div>
+          {Object.entries(currentStep.ops)
+            .filter(([, v]) => v > 0)
+            .map(([k, v]) => (
+              <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, marginBottom: 3 }}>
+                <span style={{ color: C.textDim }}>{k}</span>
+                <span style={{ color: C.accent, fontWeight: 700 }}>{v}</span>
+              </div>
+            ))}
         </div>
       )}
 
