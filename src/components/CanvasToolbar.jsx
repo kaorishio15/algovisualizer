@@ -1,4 +1,5 @@
-import { C, algoInfo, stepDescriptions } from "../constants/theme";
+import { algoInfo, stepDescriptions } from "../constants/theme";
+import { useTheme } from "../constants/ThemeContext";
 
 export default function CanvasToolbar({
   algo,
@@ -14,6 +15,7 @@ export default function CanvasToolbar({
   graph,
   currentStep,
 }) {
+  const { C } = useTheme();
   const stepDesc = stepDescriptions(currentStep);
 
   return (

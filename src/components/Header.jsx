@@ -1,4 +1,5 @@
-import { C, algoInfo } from "../constants/theme";
+import { algoInfo } from "../constants/theme";
+import { useTheme } from "../constants/ThemeContext";
 
 export default function Header({
   algo,
@@ -8,6 +9,7 @@ export default function Header({
   directed,
   setDirected,
 }) {
+  const { C, mode, toggleTheme } = useTheme();
   return (
     <div
       style={{
@@ -26,7 +28,7 @@ export default function Header({
             width: 32,
             height: 32,
             borderRadius: 6,
-            background: "linear-gradient(135deg, #00d4ff22, #7c3aed44)",
+            background: C.logoGradient,
             border: `1px solid ${C.borderHi}`,
             display: "flex",
             alignItems: "center",
@@ -87,7 +89,16 @@ export default function Header({
           </button>
         ))}
       </div>
-      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <button
+          className="btn"
+          onClick={toggleTheme}
+          title={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          style={{ padding: "6px 10px", minWidth: 42 }}
+        >
+          {mode === "dark" ? "☀" : "☾"}
+        </button>
         <span style={{ fontSize: 12, color: C.textDim }}>DIRECTED</span>
         <div
           onClick={() => setDirected((d) => !d)}

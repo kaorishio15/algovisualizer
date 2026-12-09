@@ -1,4 +1,4 @@
-import { C } from "../constants/theme";
+import { useTheme } from "../constants/ThemeContext";
 
 const fmtMs = (ms) => {
   if (ms == null || Number.isNaN(ms)) return "—";
@@ -7,7 +7,9 @@ const fmtMs = (ms) => {
   return `${ms.toFixed(1)} ms`;
 };
 
-const Row = ({ label, value, accent }) => (
+const Row = ({ label, value, accent }) => {
+  const { C } = useTheme();
+  return (
   <div
     style={{
       display: "flex",
@@ -28,7 +30,8 @@ const Row = ({ label, value, accent }) => (
       {value}
     </span>
   </div>
-);
+  );
+};
 
 export default function TelemetryPanel({
   open,
@@ -38,6 +41,7 @@ export default function TelemetryPanel({
   speed,
   metrics,
 }) {
+  const { C } = useTheme();
   const meta = steps[0] || currentStep;
   const playbackHz = speed > 0 ? 1000 / speed : 0;
   const densityPct = metrics?.density
@@ -56,7 +60,7 @@ export default function TelemetryPanel({
         border: `1px solid ${C.borderHi}`,
         borderRadius: 6,
         padding: open ? 10 : 6,
-        boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
+        boxShadow: C.shadow,
       }}
     >
       <button

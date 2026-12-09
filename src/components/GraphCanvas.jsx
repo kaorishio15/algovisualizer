@@ -1,5 +1,5 @@
 import { useRef, useCallback } from "react";
-import { C } from "../constants/theme";
+import { useTheme } from "../constants/ThemeContext";
 import { eid } from "../lib/generators";
 
 export default function GraphCanvas({
@@ -23,6 +23,7 @@ export default function GraphCanvas({
   currentStep,
   pulse,
 }) {
+  const { C } = useTheme();
   const svgRef = useRef(null);
   const large = graph.nodes.length >= 32;
   const dense = graph.edges.length >= 120;
@@ -74,7 +75,7 @@ export default function GraphCanvas({
   const getNodeColor = (state) => {
     if (state === "current") return C.accent2;
     if (state === "mst") return C.accent3;
-    if (state === "visited") return "#0f4c35";
+    if (state === "visited") return C.nodeVisited;
     return C.nodeDefault;
   };
 
@@ -224,20 +225,20 @@ export default function GraphCanvas({
             </feMerge>
           </filter>
           <radialGradient id="node-grad-current" cx="50%" cy="30%">
-            <stop offset="0%" stopColor="#a855f7" />
-            <stop offset="100%" stopColor="#7c3aed" />
+            <stop offset="0%" stopColor={C.nodeGradCurrent0} />
+            <stop offset="100%" stopColor={C.nodeGradCurrent1} />
           </radialGradient>
           <radialGradient id="node-grad-visited" cx="50%" cy="30%">
-            <stop offset="0%" stopColor="#34d399" />
-            <stop offset="100%" stopColor="#059669" />
+            <stop offset="0%" stopColor={C.nodeGradVisited0} />
+            <stop offset="100%" stopColor={C.nodeGradVisited1} />
           </radialGradient>
           <radialGradient id="node-grad-mst" cx="50%" cy="30%">
-            <stop offset="0%" stopColor="#10b981" />
-            <stop offset="100%" stopColor="#065f46" />
+            <stop offset="0%" stopColor={C.nodeGradMst0} />
+            <stop offset="100%" stopColor={C.nodeGradMst1} />
           </radialGradient>
           <radialGradient id="node-grad-default" cx="50%" cy="30%">
-            <stop offset="0%" stopColor="#2d4a7a" />
-            <stop offset="100%" stopColor="#1e2d4a" />
+            <stop offset="0%" stopColor={C.nodeGradDefault0} />
+            <stop offset="100%" stopColor={C.nodeGradDefault1} />
           </radialGradient>
         </defs>
 

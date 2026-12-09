@@ -1,4 +1,5 @@
-import { C, algoInfo } from "../constants/theme";
+import { algoInfo } from "../constants/theme";
+import { useTheme } from "../constants/ThemeContext";
 import { Generators, resetEidCounter } from "../lib/generators";
 
 export default function LeftPanel({
@@ -24,6 +25,7 @@ export default function LeftPanel({
   showMetrics,
   metrics,
 }) {
+  const { C } = useTheme();
   const importJSON = () => {
     try {
       const data = JSON.parse(jsonInput);

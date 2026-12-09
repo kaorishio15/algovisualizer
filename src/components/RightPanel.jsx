@@ -1,8 +1,10 @@
-import { C, dataStructureInfo } from '../constants/theme';
+import { dataStructureInfo } from '../constants/theme';
+import { useTheme } from '../constants/ThemeContext';
 
 const fmtKey = (k) => (k === Infinity ? '∞' : k);
 
 export default function RightPanel({ algo, graph, currentStep }) {
+  const { C } = useTheme();
   const nodeLabel = (nid) => graph.nodes.find((n) => n.id === nid)?.label ?? nid;
   const heap = currentStep?.heap;
   const uf = currentStep?.uf;
@@ -54,7 +56,7 @@ export default function RightPanel({ algo, graph, currentStep }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             {[...currentStep.visited].map(nid => {
               const n = graph.nodes.find(n => n.id === nid);
-              return <span key={nid} className="chip" style={{ background: 'rgba(16,185,129,0.1)', color: C.accent3, border: `1px solid ${C.accent3}22` }}>{n?.label ?? nid}</span>;
+              return <span key={nid} className="chip" style={{ background: C.accent3Muted, color: C.accent3, border: `1px solid ${C.accent3}22` }}>{n?.label ?? nid}</span>;
             })}
           </div>
         </div>
@@ -77,7 +79,7 @@ export default function RightPanel({ algo, graph, currentStep }) {
 
       {/* Negative cycle */}
       {currentStep?.negCycle && (
-        <div style={{ background: 'rgba(239,68,68,0.1)', border: `1px solid ${C.danger}`, borderRadius: 6, padding: 8 }}>
+        <div style={{ background: C.dangerMuted, border: `1px solid ${C.danger}`, borderRadius: 6, padding: 8 }}>
           <div style={{ fontSize: 11, color: C.danger, fontWeight: 700 }}>⚠ Negative Cycle Detected</div>
           <div style={{ fontSize: 10, color: C.textDim, marginTop: 4 }}>Distances are unreliable</div>
         </div>
@@ -90,7 +92,7 @@ export default function RightPanel({ algo, graph, currentStep }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             {currentStep.queue.map((nid, i) => {
               const n = graph.nodes.find(n => n.id === nid);
-              return <span key={i} className="chip" style={{ background: 'rgba(0,212,255,0.1)', color: C.accent }}>{n?.label ?? nid}</span>;
+              return <span key={i} className="chip" style={{ background: C.accentMuted, color: C.accent }}>{n?.label ?? nid}</span>;
             })}
           </div>
         </div>
@@ -101,7 +103,7 @@ export default function RightPanel({ algo, graph, currentStep }) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             {currentStep.stack.map((nid, i) => {
               const n = graph.nodes.find(n => n.id === nid);
-              return <span key={i} className="chip" style={{ background: 'rgba(124,58,237,0.1)', color: C.accent2 }}>{n?.label ?? nid}</span>;
+              return <span key={i} className="chip" style={{ background: C.accent2Muted, color: C.accent2 }}>{n?.label ?? nid}</span>;
             })}
           </div>
         </div>

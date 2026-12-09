@@ -1,14 +1,16 @@
-import { C } from '../constants/theme';
+import { useTheme } from '../constants/ThemeContext';
 
 export default function GlobalStyles() {
+  const { C } = useTheme();
   return (
     <style>{`
       @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;700;900&display=swap');
       * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body, #root { background: ${C.bg}; color: ${C.text}; }
       ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: ${C.panel}; } ::-webkit-scrollbar-thumb { background: ${C.borderHi}; border-radius: 2px; }
       .btn { border: 1px solid ${C.border}; background: ${C.card}; color: ${C.text}; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 13px; transition: all 0.15s; letter-spacing: 0.5px; }
-      .btn:hover { border-color: ${C.accent}; color: ${C.accent}; background: rgba(0,212,255,0.05); }
-      .btn.active { border-color: ${C.accent}; color: ${C.accent}; background: rgba(0,212,255,0.1); box-shadow: 0 0 8px rgba(0,212,255,0.2); }
+      .btn:hover { border-color: ${C.accent}; color: ${C.accent}; background: ${C.btnHoverBg}; }
+      .btn.active { border-color: ${C.accent}; color: ${C.accent}; background: ${C.btnActiveBg}; box-shadow: ${C.btnActiveShadow}; }
       .btn.accent { border-color: ${C.accent}; color: ${C.accent}; }
       .btn.danger { border-color: ${C.danger}; color: ${C.danger}; }
       .btn.success { border-color: ${C.accent3}; color: ${C.accent3}; }
@@ -20,7 +22,7 @@ export default function GlobalStyles() {
       .node-circle { transition: fill 0.3s, stroke 0.3s; cursor: pointer; }
       .edge-line { transition: stroke 0.2s, stroke-width 0.2s; cursor: pointer; }
       .no-anim { transition: none !important; }
-      .glow { filter: drop-shadow(0 0 6px rgba(0,212,255,0.5)); }
+      .glow { filter: ${C.glow}; }
       .pulse { animation: pulse 1s infinite; }
       @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
       @keyframes slideIn { from { opacity:0; transform: translateY(-10px); } to { opacity:1; transform: translateY(0); } }

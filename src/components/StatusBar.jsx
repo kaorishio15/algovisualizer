@@ -1,6 +1,8 @@
-import { C, dataStructureInfo } from "../constants/theme";
+import { dataStructureInfo } from "../constants/theme";
+import { useTheme } from "../constants/ThemeContext";
 
 export default function RightPanel({ algo, graph, currentStep }) {
+  const { C } = useTheme();
   return (
     <div
       style={{
@@ -153,7 +155,7 @@ export default function RightPanel({ algo, graph, currentStep }) {
                   key={nid}
                   className="chip"
                   style={{
-                    background: "rgba(16,185,129,0.1)",
+                    background: C.accent3Muted,
                     color: C.accent3,
                     border: `1px solid ${C.accent3}22`,
                   }}
@@ -209,7 +211,7 @@ export default function RightPanel({ algo, graph, currentStep }) {
       {currentStep?.negCycle && (
         <div
           style={{
-            background: "rgba(239,68,68,0.1)",
+            background: C.dangerMuted,
             border: `1px solid ${C.danger}`,
             borderRadius: 6,
             padding: 8,
@@ -251,7 +253,7 @@ export default function RightPanel({ algo, graph, currentStep }) {
                 <span
                   key={i}
                   className="chip"
-                  style={{ background: "rgba(0,212,255,0.1)", color: C.accent }}
+                  style={{ background: C.accentMuted, color: C.accent }}
                 >
                   {n?.label ?? nid}
                 </span>
@@ -287,7 +289,7 @@ export default function RightPanel({ algo, graph, currentStep }) {
                   key={i}
                   className="chip"
                   style={{
-                    background: "rgba(124,58,237,0.1)",
+                    background: C.accent2Muted,
                     color: C.accent2,
                   }}
                 >

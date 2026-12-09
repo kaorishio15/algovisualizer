@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { C } from "../constants/theme";
+import { useTheme } from "../constants/ThemeContext";
 import { LA } from "../lib/linearAlgebra";
 import { Algorithms } from "../lib/algorithms";
 import { Generators } from "../lib/generators";
@@ -35,6 +35,7 @@ export default function AlgorithmVisualizer() {
   const [tooltip, setTooltip] = useState(null);
   const [animTick, setAnimTick] = useState(0);
   const [showTelemetry, setShowTelemetry] = useState(true);
+  const { C } = useTheme();
   const playRef = useRef(null);
   const animRef = useRef(null);
   const largeGraph = graph.nodes.length >= 32;
@@ -148,6 +149,7 @@ export default function AlgorithmVisualizer() {
         directed={directed}
         setDirected={setDirected}
       />
+
 
       <div
         style={{
